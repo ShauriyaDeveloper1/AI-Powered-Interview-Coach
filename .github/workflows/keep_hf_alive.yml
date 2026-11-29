@@ -1,0 +1,29 @@
+name: Keep Hugging Face Space Alive
+
+on:
+  schedule:
+    # Ping every 12 hours to prevent Hugging Face's 48-hour inactivity sleep
+    - cron: "0 */12 * * *"
+  workflow_dispatch:
+
+jobs:
+  ping-space:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ping Hugging Face Space /health endpoint
+        run: |
+          URL="https://shauriya24-ai-powered-interview-coach.hf.space/health"
+          echo "Pinging $URL ..."
+          for i in 1 2 3 4 5 6; do
+            STATUS=$(curl -sS -o /tmp/health.json -w "%{http_code}" --max-time 60 "$URL" || echo "000")
+            echo "Attempt $i -> HTTP $STATUS"
+            cat /tmp/health.json 2>/dev/null || true
+            echo ""
+            if [ "$STATUS" = "200" ]; then
+              echo "Space is active."
+              exit 0
+            fi
+            sleep 20
+          done
+          echo "Space did not return HTTP 200 after 6 attempts (it may still be waking up or building)."
+          exit 1
