@@ -12,13 +12,29 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
         with:
-          fetch-depth: 0
           lfs: true
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
 
       - name: Push to Hugging Face Space
         env:
           HF_TOKEN: ${{ secrets.HF_TOKEN }}
         run: |
-          git config --global credential.helper store
-          echo "https://Shauriya24:$HF_TOKEN@huggingface.co" > ~/.git-credentials
-          git push --force https://huggingface.co/spaces/Shauriya24/AI-Powered-Interview-Coach main
+          pip install --no-cache-dir "huggingface_hub>=0.25.0"
+          python - <<'EOF'
+          import os
+          from huggingface_hub import HfApi
+
+          api = HfApi(token=os.environ["HF_TOKEN"])
+          api.upload_folder(
+              folder_path=".",
+              repo_id="Shauriya24/AI-Powered-Interview-Coach",
+              repo_type="space",
+              commit_message="Sync from GitHub main",
+              delete_patterns="*",
+              ignore_patterns=[".git", ".git/**", ".github", ".github/**"],
+          )
+          EOF
